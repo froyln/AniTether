@@ -31,7 +31,12 @@ public class AnimeDetailEndpointTests : IAsyncLifetime
             builder.ConfigureTestServices(services => services.AddHttpClient("external")
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeHandler(request =>
                 {
+                    if (request.Headers.Authorization?.Parameter == "empty") return FakeHandler.Json("{}");
                     Assert.Equal("Bearer testtoken", request.Headers.Authorization?.ToString());
+                    if (request.Method == HttpMethod.Put)
+                        return FakeHandler.Json("""{"status":"plan_to_watch","score":0,"num_episodes_watched":0}""");
+                    if (request.Content?.ReadAsStringAsync().GetAwaiter().GetResult().Contains("SaveMediaListEntry") == true)
+                        return FakeHandler.Json("""{"data":{"SaveMediaListEntry":{"id":123}}}""");
                     return request.RequestUri!.Host == "api.myanimelist.net"
                         ? FakeHandler.Json("""{"my_list_status":{"status":"watching","score":7,"num_episodes_watched":3}}""")
                         : FakeHandler.Json("""{"data":{"Media":{"mediaListEntry":{"status":"CURRENT","score":7,"progress":3}}}}""");
@@ -96,6 +101,7 @@ public class AnimeDetailEndpointTests : IAsyncLifetime
         var result = await client.PostAsJsonAsync(path, input);
         Assert.Equal(3, (await result.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("progress").GetInt32());
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync(path, new { token = "testtoken", push = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadGateway, (await client.PostAsJsonAsync(path, new { token = "empty", push = true })).StatusCode);
     }
 
     [Fact]

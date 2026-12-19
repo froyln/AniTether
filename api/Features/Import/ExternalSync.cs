@@ -44,7 +44,21 @@ public static class ExternalSync
                 using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                 var root = doc.RootElement;
                 if (root.TryGetProperty("errors", out _)) return Results.BadRequest(new { error = "Provider rejected the request." });
-                if (input.Push) return Results.NoContent();
+                if (input.Push)
+                {
+                    var confirmed = provider == "mal"
+                        ? root.TryGetProperty("status", out var savedStatus) && savedStatus.GetString() == Statuses[entry.Status].Mal
+                            && root.TryGetProperty("num_episodes_watched", out var count) && count.TryGetInt32(out var watched)
+                            && watched == entry.Progress
+                            && root.TryGetProperty("score", out var score) && score.TryGetInt32(out var rating)
+                            && rating == (entry.Score ?? 0)
+                            && (root.TryGetProperty("is_rewatching", out var repeat) && repeat.GetBoolean()) == (entry.Status == ListStatus.Rewatching)
+                        : root.TryGetProperty("data", out var data) && data.TryGetProperty("SaveMediaListEntry", out var saved)
+                            && saved.TryGetProperty("id", out var savedId) && savedId.TryGetInt32(out var entryId) && entryId > 0;
+                    if (!confirmed)
+                        return Results.Json(new { error = "The service did not confirm the update. Check the remote entry." }, statusCode: 502);
+                    return Results.NoContent();
+                }
                 var item = provider == "mal"
                     ? root.TryGetProperty("my_list_status", out var status) ? status : default
                     : root.GetProperty("data").GetProperty("Media").GetProperty("mediaListEntry");
