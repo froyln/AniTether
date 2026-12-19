@@ -28,7 +28,11 @@ export function MyList() {
   const statusParam = params.get('status') as ListStatus | null
   const tab: ListStatus | 'All' = statusParam && STATUSES.includes(statusParam) ? statusParam : 'All'
 
-  const load = () => api.getList().then(setEntries)
+  const [loadError, setLoadError] = useState(false)
+  const load = () => api.getList().then(items => {
+    setEntries(items)
+    setLoadError(false)
+  }).catch(() => setLoadError(true))
 
   useEffect(() => {
     load()
@@ -55,6 +59,7 @@ export function MyList() {
 
   return (
     <div>
+      {loadError && <p role="alert">Could not load your list. <button onClick={load}>Retry</button></p>}
       {sourceError && <p role="alert">Could not load watch sources.</p>}
       <div className="mylist-header"><h1>My list</h1><button type="button" onClick={() => setShareOpen(true)}>Share profile</button></div>
       <div className="list-toolbar">
