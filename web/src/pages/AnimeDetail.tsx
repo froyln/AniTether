@@ -211,7 +211,7 @@ export function AnimeDetail() {
                 Score
                 <select value={entry.score ?? ''} onChange={(e) => update({ score: Number(e.target.value) })}>
                   {entry.score == null && <option value="">—</option>}
-                  {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+                  {Array.from({ length: 11 }, (_, i) => 10 - i).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
