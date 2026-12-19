@@ -1,3 +1,4 @@
+import { browserStorage } from '../browserStorage'
 import { setTvMode } from '../navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -36,7 +37,7 @@ export function Settings() {
         <div className="settings-sections">
           <ImportSection />
           <AppearanceSection />
-          <label className="card"><input type="checkbox" defaultChecked={localStorage.getItem("tv") === "true"} onChange={e => setTvMode(e.target.checked)} /> TV mode · larger text and arrow navigation</label>
+          <label className="card"><input type="checkbox" defaultChecked={browserStorage.getItem("tv") === "true"} onChange={e => setTvMode(e.target.checked)} /> TV mode · larger text and arrow navigation</label>
           <p>Shortcuts · / searches · K plays or pauses direct video</p>
           <AccountSection />
         </div>

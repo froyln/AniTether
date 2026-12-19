@@ -1,3 +1,4 @@
+import { browserStorage } from '../browserStorage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { request } from '../api'
 import { useAuth } from '../AuthContext'
@@ -54,7 +55,7 @@ export function DirectPlayer({ anime, episode, url, source, onWatched, onFailure
   useEffect(() => {
     const player = video.current!
     const save = () => {
-      if (player.currentTime > 0 && !player.ended) localStorage.setItem(key, String(player.currentTime))
+      if (player.currentTime > 0 && !player.ended) browserStorage.setItem(key, String(player.currentTime))
     }
     const timer = setInterval(save, 5000)
     window.addEventListener('pagehide', save)
@@ -64,11 +65,11 @@ export function DirectPlayer({ anime, episode, url, source, onWatched, onFailure
   return <>
     <video className="watch-iframe" ref={video} controls playsInline src={url} onError={onFailure}
       onLoadedMetadata={e => {
-        const position = Number(localStorage.getItem(key))
+        const position = Number(browserStorage.getItem(key))
         if (!guest && position > 0 && position < e.currentTarget.duration) e.currentTarget.currentTime = position
       }}
       onEnded={e => {
-        localStorage.removeItem(key)
+        browserStorage.removeItem(key)
         const { duration, played } = e.currentTarget
         let watched = 0
         for (let i = 0; i < played.length; i++) watched += played.end(i) - played.start(i)

@@ -1,3 +1,4 @@
+import { browserStorage } from '../browserStorage'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { request, type ListEntry } from '../api'
@@ -26,7 +27,7 @@ export function Dashboard({ list }: { list: ListEntry[] }) {
   const history = useData<History[]>('/history', list.reduce((sum,e) => sum + e.progress, 0))
   const titles = new Map(list.map(e => [e.anilistId, e.titleEnglish ?? e.titleRomaji]))
   const alerts = 'alerts:' + user!.id
-  const [enabled, setEnabled] = useState(() => !!localStorage.getItem(alerts))
+  const [enabled, setEnabled] = useState(() => !!browserStorage.getItem(alerts))
   const [notice, setNotice] = useState('')
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000)
@@ -34,7 +35,7 @@ export function Dashboard({ list }: { list: ListEntry[] }) {
   }, [])
   useEffect(() => {
     if (!enabled || !calendar.data || !('Notification' in window) || Notification.permission !== 'granted') return
-    const since = Number(localStorage.getItem(alerts))
+    const since = Number(browserStorage.getItem(alerts))
     for (const r of calendar.data) {
       if (r.airingAt * 1000 <= since || r.airingAt * 1000 > now) continue
       const title = list.find(e => e.anilistId === r.mediaId && e.progress < r.episode)
@@ -47,12 +48,12 @@ export function Dashboard({ list }: { list: ListEntry[] }) {
         Promise.resolve().then(() => new Notification(message, options)).catch(() => setNotice('Notifications unavailable.'))
       }
     }
-    localStorage.setItem(alerts, String(Math.max(now, since)))
+    browserStorage.setItem(alerts, String(Math.max(now, since)))
   }, [enabled, calendar.data, list, now, alerts])
 
   const toggle = async () => {
-    if (enabled) localStorage.removeItem(alerts)
-    else if (await Notification.requestPermission() === 'granted') localStorage.setItem(alerts, String(Date.now()))
+    if (enabled) browserStorage.removeItem(alerts)
+    else if (await Notification.requestPermission() === 'granted') browserStorage.setItem(alerts, String(Date.now()))
     else return setNotice('Allow notifications in browser settings.')
     setNotice('')
     setEnabled(!enabled)

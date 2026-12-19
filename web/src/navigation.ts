@@ -1,6 +1,7 @@
+import { browserStorage } from './browserStorage'
 export function setTvMode(enabled: boolean) {
   document.documentElement.classList.toggle('tv', enabled)
-  localStorage.setItem('tv', String(enabled))
+  browserStorage.setItem('tv', String(enabled))
 }
 
 export function navigateKeys(event: KeyboardEvent) {

@@ -1,3 +1,4 @@
+import { browserStorage } from './browserStorage'
 import { navigateKeys, setTvMode } from './navigation'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -13,7 +14,7 @@ document.addEventListener('click', (e) => {
   }
 })
 
-setTvMode(localStorage.getItem('tv') === 'true')
+setTvMode(browserStorage.getItem('tv') === 'true')
 document.addEventListener('keydown', navigateKeys)
 
 createRoot(document.getElementById('root')!).render(

@@ -1,3 +1,4 @@
+import { browserStorage } from '../browserStorage'
 import { DirectPlayer } from './DirectPlayer'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -20,7 +21,7 @@ export function AnimeWatch() {
   const navigate = useNavigate()
   const { language, audio: defaultAudio, user, refresh } = useAuth()
   const audioKey = 'audio:' + user?.id + ':' + id
-  const audio = localStorage.getItem(audioKey) ?? defaultAudio
+  const audio = browserStorage.getItem(audioKey) ?? defaultAudio
   // ?source=<id> (from a card's or dialog's ▶ on a specific site, or Prev/Next) opens the
   // player on that site, not this page's own default. Ignored when it can't be framed.
   const [params] = useSearchParams()
@@ -72,9 +73,9 @@ export function AnimeWatch() {
   // URL is the episode template itself, so canPageEmbed uses canWatch's rule).
   const embeddable = anime ? sources.filter((s) => canFrame(s, link(s), anime.malId)) : []
   const preference = 'source:' + user?.id + ':' + id
-  const available = orderSources(embeddable, language, localStorage.getItem(preference) ?? entry?.lastSourceId)
+  const available = orderSources(embeddable, language, browserStorage.getItem(preference) ?? entry?.lastSourceId)
     .filter(s => !failed.includes(s.id)).sort((a,b) => Number(b.healthy) - Number(a.healthy))
-  const defaultSource = available.find(s => s.healthy && s.id === localStorage.getItem(preference)) ?? available[0]
+  const defaultSource = available.find(s => s.healthy && s.id === browserStorage.getItem(preference)) ?? available[0]
   const requested = available.find((s) => s.id === (sourceId ?? params.get('source')))
   const activeSource = requested ?? defaultSource
   const frameUrl =
@@ -158,7 +159,7 @@ export function AnimeWatch() {
     setError(null)
     try {
       await api.updatePreferences(user, { preferredAudio: value })
-      localStorage.setItem(audioKey, value)
+      browserStorage.setItem(audioKey, value)
       await refresh()
     } catch {
       setError('Could not save audio preference.')
@@ -272,7 +273,7 @@ export function AnimeWatch() {
                     setFailed([])
                     setReported(false)
                     setError(null)
-                    localStorage.setItem(preference, source.id)
+                    browserStorage.setItem(preference, source.id)
                     setSourceId(source.id)
                   }}
                 >
