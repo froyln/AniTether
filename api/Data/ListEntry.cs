@@ -27,6 +27,11 @@ public class ListEntry
     public void ApplyProgress(int episode, int? totalEpisodes)
     {
         Progress = Math.Max(Progress, episode);
+        if (Progress == 0)
+        {
+            UpdatedAt = DateTimeOffset.UtcNow;
+            return;
+        }
 
         if (Status == ListStatus.PlanToWatch)
         {

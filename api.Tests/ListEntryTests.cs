@@ -14,6 +14,18 @@ public class ListEntryTests
     };
 
     [Fact]
+    public void ZeroProgress_DoesNotStartAPlannedTitle()
+    {
+        var entry = NewEntry();
+        entry.SetProgress(0, totalEpisodes: 12);
+        Assert.Equal(ListStatus.PlanToWatch, entry.Status);
+        Assert.Null(entry.StartedAt);
+
+        entry.MergeImport(true, ListStatus.PlanToWatch, 0, null, null, null, 12);
+        Assert.Null(entry.StartedAt);
+    }
+
+    [Fact]
     public void ApplyProgress_MovesPlanToWatch_ToWatching()
     {
         var entry = NewEntry();
