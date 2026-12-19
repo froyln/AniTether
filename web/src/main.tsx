@@ -1,3 +1,4 @@
+import { navigateKeys, setTvMode } from './navigation'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -12,6 +13,9 @@ document.addEventListener('click', (e) => {
   }
 })
 
+setTvMode(localStorage.getItem('tv') === 'true')
+document.addEventListener('keydown', navigateKeys)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
@@ -21,3 +25,7 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => console.warn('Offline page unavailable.'))
+}

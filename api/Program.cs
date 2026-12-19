@@ -119,11 +119,14 @@ builder.Services.AddRateLimiter(options =>
     PerIp("aniList", 60);
     PerIp("import", 5);
     PerIp("sync", 60);
+    PerIp("rooms", 600);
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
 
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<AniListClient>();
+builder.Services.AddHttpClient("external", client => client.Timeout = TimeSpan.FromSeconds(20))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
 // The DNS guard must resolve the origin itself; a proxy would move that lookup out of process.
 builder.Services.AddHttpClient<SourceLinkResolver>(c => c.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, ConnectCallback = PublicInternetConnector.ConnectAsync });
@@ -176,7 +179,7 @@ app.Use(async (context, next) =>
         // edit, not a deploy), so a fixed list would silently break every newly added source.
         headers.ContentSecurityPolicy =
             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; " +
-            "frame-src https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            "media-src https:; frame-src https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
         return Task.CompletedTask;
     });
     await next();
@@ -211,7 +214,10 @@ app.MapGet("/api/health", async (AppDbContext db) =>
 
 app.MapAuthEndpoints();
 app.MapAnimeEndpoints();
+app.MapDiscovery();
+app.MapRooms();
 app.MapImportEndpoints();
+app.MapExternalSync();
 app.MapListEndpoints();
 app.MapSyncEndpoints();
 app.MapSourcesEndpoints();

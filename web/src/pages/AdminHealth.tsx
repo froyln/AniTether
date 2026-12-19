@@ -1,3 +1,4 @@
+import { Overview } from './Dashboard'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
@@ -108,6 +109,7 @@ export function AdminHealth() {
   return (
     <div>
       <h1>Source health</h1>
+      <Overview />
       <p className="muted">
         Every enabled source is probed once a day, and on demand below. <strong>Broken</strong> hides a source's watch buttons after
         three runs in a row; <strong>Unknown</strong> means the answer wasn't conclusive (a bot check, or a page this check can't

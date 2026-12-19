@@ -1,3 +1,5 @@
+import { ExternalSync } from './ExternalSync'
+import { Relations } from './Dashboard'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type AnimeDetail as AnimeDetailData, type ListEntry, type ListStatus, type Source } from '../api'
@@ -144,6 +146,8 @@ export function AnimeDetail() {
         {anime.coverUrl ? <img className="detail-cover" src={anime.coverUrl} alt="" /> : <div className="detail-cover cover-fallback" />}
         <div className="detail-title">
           <h1>{title}</h1>
+          <Relations key={id} id={id} />
+          {entry?.anilistId === id && <ExternalSync key={id} entry={entry} onChange={setEntry} />}
           {anime.titleEnglish && anime.titleEnglish !== anime.titleRomaji && <p className="muted romaji">{anime.titleRomaji}</p>}
           <div className="meta-chips">
             {chips.map((c) => (

@@ -129,3 +129,10 @@ Rules of thumb:
 | New theme colour | `index.css` (every palette block sets every colour), `api/Data/Themes.cs`, `web/public/theme.js`, `web/src/theme.ts` — keep the lists in sync. |
 | New catalog filter | `web/src/catalogFilters.ts` and `api/Features/Anime/CatalogFilter.cs` together. |
 | New admin-only endpoint | `.RequireAuthorization(p => p.RequireRole(Roles.Admin))` and a rate limit; test that a non-admin gets 403. |
+
+## Regression checks
+
+Run `dotnet test` with Docker available for PostgreSQL integration tests. Inside
+`web`, run `npm ci`, `npm run lint`, `npm run build`, `npm test`,
+`npx playwright install chromium` and `npm run e2e`. Playwright uses the production
+build on port 4178 with mocked API responses. The CI workflow runs both suites.

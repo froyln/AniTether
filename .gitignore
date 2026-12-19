@@ -23,3 +23,6 @@ web/dist/
 
 # Self-hosting
 backups/
+
+web/test-results/
+web/playwright-report/
