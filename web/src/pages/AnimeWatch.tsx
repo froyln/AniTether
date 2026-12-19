@@ -103,7 +103,8 @@ export function AnimeWatch() {
 
   // Same rule as the anime page: nothing to play before an episode has aired anywhere.
   const airedThrough = lastAired(anime)
-  const notAired = episode > airedThrough
+  const invalidEpisode = !Number.isSafeInteger(episode) || episode < 1 || episode > Math.min(10000, anime?.episodes ?? Infinity)
+  const notAired = invalidEpisode || episode > airedThrough
 
   // Not in the list yet? Add it first, so the button always works.
   const markWatched = async () => {
@@ -161,6 +162,8 @@ export function AnimeWatch() {
   }
 
   if (!detail || !anime) return <p className="muted">{error ?? 'Loading…'}</p>
+
+  if (invalidEpisode) return <p role="alert">Invalid episode. <Link to={`/anime/${id}`}>Choose an episode</Link></p>
 
   const title = anime.titleEnglish ?? anime.titleRomaji
   const totalEpisodes = anime.episodes ?? Infinity

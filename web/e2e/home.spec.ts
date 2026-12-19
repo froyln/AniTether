@@ -126,3 +126,15 @@ test('disabling alerts in another tab stays disabled on the next calendar tick',
   await expect(page.getByRole('button', { name: /Enable alerts/ })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('alerts:a'))).toBeNull()
 })
+
+test('invalid episode URLs never load a player or offer progress changes', async ({ page }) => {
+  await page.route('**/api/anime/1', route => route.fulfill({
+    json: { anime: { ...show, episodes: 12, airingStatus: 'FINISHED' }, sourceLinks: [] },
+  }))
+  for (const episode of ['13', '0', '-1', '1.5', 'oops']) {
+    await page.goto('/anime/1/watch/' + episode + '?source=1')
+    await expect(page.getByRole('alert')).toContainText('Invalid episode')
+    await expect(page.locator('video, iframe')).toHaveCount(0)
+    await expect(page.getByText('✓ Mark as watched')).toHaveCount(0)
+  }
+})
