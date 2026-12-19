@@ -113,3 +113,16 @@ test('reporting a broken source leaves the replacement player reportable', async
   await expect(page.locator('iframe')).toHaveAttribute('src', /second$/)
   await expect(page.locator('button.report')).toBeEnabled()
 })
+
+test('disabling alerts in another tab stays disabled on the next calendar tick', async ({ page, context }) => {
+  await context.grantPermissions(['notifications'])
+  await page.clock.install()
+  await page.goto('/')
+  await page.getByRole('button', { name: /Enable alerts/ }).click()
+  const other = await context.newPage()
+  await other.goto(new URL('/favicon.svg', page.url()).href)
+  await other.evaluate(() => localStorage.removeItem('alerts:a'))
+  await page.clock.fastForward(61000)
+  await expect(page.getByRole('button', { name: /Enable alerts/ })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('alerts:a'))).toBeNull()
+})

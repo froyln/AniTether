@@ -30,12 +30,21 @@ export function Dashboard({ list }: { list: ListEntry[] }) {
   const [enabled, setEnabled] = useState(() => !!browserStorage.getItem(alerts))
   const [notice, setNotice] = useState('')
   useEffect(() => {
+    const syncAlerts = (event: StorageEvent) => {
+      if (event.key === alerts || event.key === null) setEnabled(!!browserStorage.getItem(alerts))
+    }
+    window.addEventListener('storage', syncAlerts)
+    return () => window.removeEventListener('storage', syncAlerts)
+  }, [alerts])
+  useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000)
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
     if (!enabled || !calendar.data || !('Notification' in window) || Notification.permission !== 'granted') return
     const since = Number(browserStorage.getItem(alerts))
+    // A different tab can disable notifications before its storage event arrives.
+    if (!Number.isFinite(since) || since <= 0) return
     for (const r of calendar.data) {
       if (r.airingAt * 1000 <= since || r.airingAt * 1000 > now) continue
       const title = list.find(e => e.anilistId === r.mediaId && e.progress < r.episode)
