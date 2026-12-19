@@ -102,3 +102,14 @@ test('mark watched uses the server progress guard when a second device is ahead'
   await page.getByRole('button', { name: '✓ Mark as watched' }).click()
   await expect.poll(() => writes).toEqual(['2:42'])
 })
+
+test('reporting a broken source leaves the replacement player reportable', async ({ page }) => {
+  const frames = ['first', 'second'].map(id => ({
+    id, name: id, healthy: true, embedUrlTemplate: 'https://player.test/{episode}/' + id,
+  }))
+  await page.route('**/api/sources', route => route.fulfill({ json: frames }))
+  await page.goto('/anime/1/watch/2')
+  await page.getByRole('button', { name: /Report problem/ }).click()
+  await expect(page.locator('iframe')).toHaveAttribute('src', /second$/)
+  await expect(page.locator('button.report')).toBeEnabled()
+})

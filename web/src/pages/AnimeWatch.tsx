@@ -1,6 +1,6 @@
 import { browserStorage } from '../browserStorage'
 import { DirectPlayer } from './DirectPlayer'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type AnimeDetail as AnimeDetailData, type ListEntry, type Source } from '../api'
 import { lastAired } from '../airing'
@@ -35,6 +35,7 @@ export function AnimeWatch() {
   const [remind, setRemind] = useState(false)
   const [marked, setMarked] = useState(false)
   const [reported, setReported] = useState(false)
+  const reportRequest = useRef<symbol | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const loadEntry = () => api.getEntry(id).then(setEntry)
@@ -58,9 +59,7 @@ export function AnimeWatch() {
 
   useEffect(() => {
     setFailed([])
-    setRemind(false)
     setMarked(false)
-    setReported(false)
   }, [id, episode])
 
   // Computed with detail possibly still null (loading) so every hook below stays above
@@ -88,6 +87,12 @@ export function AnimeWatch() {
       : null
 
   const direct = !!frameUrl && /\.(mp4|webm|m4v)(?:[?#]|$)/i.test(frameUrl)
+  useEffect(() => {
+    setReported(false)
+    setRemind(false)
+    return () => { reportRequest.current = null }
+  }, [activeSource?.id, frameUrl, id, episode])
+
   const fallback = () => {
     if (!activeSource) return
     const next = available.find(s => s.id !== activeSource.id)
@@ -128,11 +133,14 @@ export function AnimeWatch() {
   // headers), so this is how a user tells the admins that one is broken.
   const reportBroken = async () => {
     if (!activeSource || !frameUrl || reported) return
+    const request = Symbol()
+    reportRequest.current = request
     setReported(true)
     try {
       await api.reportBroken(activeSource.id, { anilistId: id, episode, url: frameUrl })
-      if (available.length > 1) fallback()
+      if (reportRequest.current === request && available.length > 1) fallback()
     } catch {
+      if (reportRequest.current !== request) return
       setReported(false)
       setError('Could not send that report.')
     }
