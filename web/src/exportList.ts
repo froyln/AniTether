@@ -13,7 +13,10 @@ export function serialize(list: ListEntry[], format: 'csv' | 'json' | 'xml') {
   if (format === 'csv') return rows.length ? [Object.keys(rows[0]).join(','),
     ...rows.map(row => Object.values(row).map(csv).join(','))].join('\r\n') : ''
   const statuses = { PlanToWatch: 'Plan to Watch', OnHold: 'On-Hold', Rewatching: 'Watching' }
-  const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  // XML 1.0 permits tab, LF, CR and these Unicode ranges.
+  const escape = (s: string) => s
+    .replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   return '<?xml version="1.0" encoding="UTF-8"?><myanimelist>' + rows.filter(e => e.malId).map(e =>
     `<anime><series_animedb_id>${e.malId}</series_animedb_id><series_title>${escape(e.titleRomaji)}</series_title>
     <my_status>${statuses[e.status as keyof typeof statuses] ?? e.status}</my_status>

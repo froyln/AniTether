@@ -15,3 +15,8 @@ test('CSV neutralizes formulas and quotes, JSON preserves notes', () => {
   expect(serialize([item], 'csv')).toContain(`"'=SUM(""a"")"`)
   expect(JSON.parse(serialize([item], 'json'))[0].notes).toBe(item.notes)
 })
+
+test('MAL XML removes forbidden control characters without dropping Unicode or line breaks', () => {
+  const xml = serialize([{ ...item, notes: '雪\u000b\n🌙\ufffe' }], 'xml')
+  expect(xml).toContain('<my_comments>雪\n🌙</my_comments>')
+})
