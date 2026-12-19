@@ -138,3 +138,18 @@ test('invalid episode URLs never load a player or offer progress changes', async
     await expect(page.getByText('✓ Mark as watched')).toHaveCount(0)
   }
 })
+
+test('following a watch room preserves the personal resume position', async ({ page }) => {
+  await page.route('https://player.test/**', () => {})
+  const key = 'position:a:1:2'
+  await page.addInitScript(key => localStorage.setItem(key, '42'), key)
+  await page.goto('/anime/1/watch/2#room=00000000-0000-0000-0000-000000000001', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByText(/Following host/)).toBeVisible()
+  await page.locator('video').evaluate(el => {
+    Object.defineProperty(el, 'currentTime', { value: 99 })
+    window.dispatchEvent(new Event('pagehide'))
+  })
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('42')
+  await page.locator('video').dispatchEvent('ended')
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('42')
+})

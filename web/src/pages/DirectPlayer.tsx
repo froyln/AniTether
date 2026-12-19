@@ -53,6 +53,7 @@ export function DirectPlayer({ anime, episode, url, source, onWatched, onFailure
   }, [room, host, anime, episode, state])
 
   useEffect(() => {
+    if (guest) return
     const player = video.current!
     const save = () => {
       if (player.currentTime > 0 && !player.ended) browserStorage.setItem(key, String(player.currentTime))
@@ -60,7 +61,7 @@ export function DirectPlayer({ anime, episode, url, source, onWatched, onFailure
     const timer = setInterval(save, 5000)
     window.addEventListener('pagehide', save)
     return () => { save(); clearInterval(timer); window.removeEventListener('pagehide', save) }
-  }, [key])
+  }, [key, guest])
 
   return <>
     <video className="watch-iframe" ref={video} controls playsInline src={url} onError={onFailure}
@@ -69,7 +70,7 @@ export function DirectPlayer({ anime, episode, url, source, onWatched, onFailure
         if (!guest && position > 0 && position < e.currentTarget.duration) e.currentTarget.currentTime = position
       }}
       onEnded={e => {
-        browserStorage.removeItem(key)
+        if (!guest) browserStorage.removeItem(key)
         const { duration, played } = e.currentTarget
         let watched = 0
         for (let i = 0; i < played.length; i++) watched += played.end(i) - played.start(i)
