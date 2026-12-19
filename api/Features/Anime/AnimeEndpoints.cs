@@ -57,6 +57,24 @@ public static class AnimeEndpoints
             return Results.Ok(cached);
         }).RequireAuthorization().RequireRateLimiting("aniList");
 
+        app.MapGet("/api/catalog/recommendations", async (System.Security.Claims.ClaimsPrincipal principal,
+            Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> users, AniListClient aniList, AppDbContext db, CancellationToken ct) =>
+        {
+            var userId = users.GetUserId(principal)!;
+            var list = await db.ListEntries.Where(e => e.UserId == userId)
+                .Select(e => new RecommendationSeed(e.AnilistId, e.Score, e.Status, e.UpdatedAt)).ToListAsync(ct);
+            try
+            {
+                var results = await aniList.RecommendAsync(list, ct);
+                return Results.Ok(results.Select(media => CopyMedia(new Data.Anime
+                    { AnilistId = media.Id, TitleRomaji = media.Title.Romaji }, media)));
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested && e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+        }).RequireAuthorization().RequireRateLimiting("aniList");
+
         // Categories page tile images, for the server's own fixed genre list (CatalogFilter.AllGenres).
         app.MapGet("/api/catalog/genre-images", (AniListClient aniList, CancellationToken ct) => aniList.GetGenreImagesAsync(ct))
             .RequireAuthorization().RequireRateLimiting("aniList");
@@ -189,6 +207,11 @@ public static class AnimeEndpoints
             db.Anime.Add(existing);
         }
 
+        return CopyMedia(existing, media);
+    }
+
+    internal static Data.Anime CopyMedia(Data.Anime existing, AniListMedia media)
+    {
         existing.TitleRomaji = media.Title.Romaji;
         existing.TitleEnglish = media.Title.English;
         existing.MalId = media.IdMal;

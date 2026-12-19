@@ -1,4 +1,4 @@
-async function request<T>(path: string, init?: RequestInit, notFoundAsNull = false): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit, notFoundAsNull = false): Promise<T> {
   const res = await fetch(`/api${path}`, {
     credentials: 'include',
     headers: init?.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
@@ -101,6 +101,8 @@ export type ListEntry = {
   progress: number
   score: number | null
   notes: string | null
+  startedAt: string | null
+  finishedAt: string | null
   lastSourceId: string | null
   updatedAt: string
   revision: string
@@ -132,6 +134,7 @@ export const api = {
   myProfilePreview: () => request<PublicProfile>('/me/profile-preview'),
   publicProfile: (id: string) => request<PublicProfile>(`/profiles/${id}`, undefined, true),
   searchAnime: (q: string) => request<Anime[]>(`/anime/search?q=${encodeURIComponent(q)}`),
+  recommendations: () => request<Anime[]>("/catalog/recommendations"),
   browseCatalog: (filters: Record<string, string>, page: number) =>
     request<Anime[]>(`/catalog?${new URLSearchParams({ ...filters, page: String(page) })}`),
   getAnimeDetail: (anilistId: number) => request<AnimeDetail>(`/anime/${anilistId}`),

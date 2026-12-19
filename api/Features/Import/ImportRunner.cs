@@ -7,7 +7,7 @@ namespace AniTether.Api.Features.Import;
 
 /// <summary>One normalized row to merge, regardless of where it came from (AniList list vs MAL export).</summary>
 public record ImportItem(AniListMedia Media, ListStatus Status, int Progress, int? Score,
-    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt);
+    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? Notes = null);
 
 public static class ImportRunner
 {
@@ -18,11 +18,21 @@ public static class ImportRunner
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await SyncChangeWriter.LockAccountAsync(db, userId, ct);
 
-        foreach (var item in items)
-        {
-            var anime = await AnimeEndpoints.UpsertAsync(db, item.Media, ct);
+        var ids = items.Select(i => i.Media.Id).Distinct().ToArray();
+        var titles = await db.Anime.Where(a => ids.Contains(a.AnilistId)).ToDictionaryAsync(a => a.AnilistId, ct);
+        var entries = await db.ListEntries.Where(e => e.UserId == userId && ids.Contains(e.AnilistId))
+            .ToDictionaryAsync(e => e.AnilistId, ct);
 
-            var entry = await db.ListEntries.FirstOrDefaultAsync(e => e.UserId == userId && e.AnilistId == anime.AnilistId, ct);
+        foreach (var item in items.GroupBy(i => i.Media.Id).Select(group => group.MaxBy(i => i.Progress)!))
+        {
+            if (!titles.TryGetValue(item.Media.Id, out var anime))
+            {
+                anime = new Data.Anime { AnilistId = item.Media.Id, TitleRomaji = item.Media.Title.Romaji };
+                db.Anime.Add(anime);
+            }
+            AnimeEndpoints.CopyMedia(anime, item.Media);
+
+            var entry = entries.GetValueOrDefault(anime.AnilistId);
             var isNew = entry is null;
             if (entry is null)
             {
@@ -32,6 +42,9 @@ public static class ImportRunner
 
             var willApply = isNew || item.Progress >= entry.Progress;
             entry.MergeImport(isNew, item.Status, item.Progress, item.Score, item.StartedAt, item.FinishedAt, anime.Episodes);
+
+            if (willApply && string.IsNullOrEmpty(entry.Notes) && item.Notes != null)
+                entry.Notes = item.Notes;
 
             if (isNew) added++;
             else if (willApply) updated++;

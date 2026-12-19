@@ -486,3 +486,17 @@ a:focus-visible {
     gap: 0.6rem;
   }
 }
+
+html.tv { font-size: 22px; }
+.tv :focus { outline: 4px solid currentColor; outline-offset: 3px; }
+.tv .row-scroller { grid-auto-columns: 225px; padding: 8px; }
+.tv .quick-add { opacity: 1; }
+details.card { margin-block: .75rem; padding: 1rem; }
+details.card summary { cursor: pointer; font-weight: 600; }
+details.card button { margin: .25rem; }
+@media (pointer: coarse) {
+  button, .topbar a, summary { min-height: 44px; }
+  .page { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+  .anime-card .quick-add { opacity: 1; }
+  .watch-controls-group { max-width: 100%; }
+}

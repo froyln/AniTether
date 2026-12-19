@@ -95,3 +95,16 @@ Account menu → **Source health (admin)**.
   anime and episode, and when.
 - If email is configured (`Smtp__*` settings), Admins get one email per run listing the
   sites that changed state.
+
+## Playback and operations
+
+For direct playback, configure an HTTPS embed template ending in .mp4, .m4v or .webm
+before any query string, for example
+`https://media.example.org/{anilist_id}/{episode}.webm`. Use a browser-supported
+codec and a server that supports range requests for seeking. Rooms hold playback
+state in memory on one API instance. They do not relay media.
+
+Source health includes API connectivity, PostgreSQL database size, source count,
+total users and accounts with sync changes in the last seven days. Production
+Compose already runs daily backups. See [maintenance](maintenance.md) for retention
+and restore procedures.

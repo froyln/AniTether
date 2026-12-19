@@ -95,13 +95,13 @@ AniTether looks up most sites automatically the first time anyone opens the anim
 ▶ buttons open AniTether's own watch page whenever the site can be shown inside it;
 otherwise the site opens in a new tab.
 
-- The player is the external site's own player, shown inside AniTether.
+- The watch page embeds the site’s player or plays a direct video in your browser.
 - **Source** — switch to another site if one doesn't load or plays badly.
 - **Sub / Dub** — switch between subtitles and dubbed audio where the site offers both.
   Your choice is remembered.
 - **◀ Prev / Next ▶** — move between episodes. Next stops at the latest aired episode.
-- **✓ Mark watched** — mark this episode watched now. If you stay on the page for
-  **5 minutes**, it's marked automatically.
+- **✓ Mark watched** — mark this episode watched now. Embedded players show a reminder after
+  **5 minutes**. Time on the page alone never marks an episode watched.
 - **Open on site ↗** — open the same episode directly on the site.
 - **⚠ Report problem** — tell the admins this player is broken; they see it on the Source
   health page. Separately, a site that fails AniTether's daily check three times in a row is
@@ -126,5 +126,56 @@ control what's inside them.
 - Progress only goes up: marking episode 6 watched when you're at 8 changes nothing.
 - An anime on *Plan to watch* moves to *Watching* when you watch an episode.
 - Reaching the last episode moves it to *Completed* and records the finish date.
-- AniTether doesn't see what happens inside a site's player; progress comes from +1, Mark
-  watched, or the watch page's 5-minute auto-mark.
+- For embedded sites use +1 or Mark watched. Direct video supports automatic completion as described below.
+
+## Discovery and activity
+
+Home shows the next seven days of AniList releases in your local time for watching,
+rewatching and planned series. Enable alerts to receive browser notifications while Home
+is open. The schedule refreshes every 30 minutes. A broadcast time does not guarantee
+that your selected source has the episode.
+
+Rate a watching, rewatching or completed title at least 7/10. When you scroll to
+**Recommended for you**, AniTether uses up to five favorites and excludes your whole
+list. Public AniList suggestions are cached per title for 24 hours. Open a title to
+see related seasons, movies and other anime, with sequels first.
+
+Expand **History and exports** for recent progress increases, including imports. The
+view uses up to 1,000 recent list changes retained for 90 days and shows up to 50
+increases. Episode totals reflect current list progress. All three exports include private
+notes. MAL XML skips titles without a MAL ID. Importing MAL comments fills empty
+notes on accepted entries, keeping up to the 2,000-character limit.
+
+## Video and private rooms
+
+Direct MP4, M4V and WebM sources resume on this browser for the signed-in account.
+The watch page remembers source and audio choices per title. At the end of a direct
+video, AniTether marks an episode on your list watched if the browser reports at least
+90% played in that session. Use the manual button after a shorter resumed session.
+A media error tries another available source. If an embedded site silently fails, use
+**Report problem** to switch when another source is available.
+
+Select **Watch together** under a direct video. Share the private invite only with
+signed-in users of the same server. Anyone signed in with the link can follow the
+host for that episode. Each viewer streams independently and may need to press Play
+once. The player checks host position and play state every two seconds. Rooms expire
+after two minutes without host updates or when the API restarts.
+
+## Manual two-way sync
+
+On a title already in your list, expand **Sync this title**. Select AniList or
+MyAnimeList and provide that service's OAuth access token. Use a trusted HTTPS
+installation. The API forwards your token to the selected provider for each request.
+AniTether does not store the token in its database. Close the panel to clear it.
+
+**Check remote** previews status, progress and score. Confirm **Apply remote locally**
+or **Send local to service** to overwrite those fields on the destination. This can
+lower progress or clear scores. Local episode and completion rules still apply.
+Notes and dates stay local. This sync runs only on request, one title at a time.
+
+## Mobile and TV
+
+Install AniTether from your browser's app menu on HTTPS. The offline page lets you
+know when to reconnect. Lists and videos require a connection. In Settings enable
+**TV mode** for larger type and directional navigation in a TV browser. Press Enter
+to activate a focused control. Press / to search or K to play or pause direct video.

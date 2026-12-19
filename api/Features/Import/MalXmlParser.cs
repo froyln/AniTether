@@ -5,7 +5,7 @@ using AniTether.Api.Data;
 namespace AniTether.Api.Features.Import;
 
 public record MalListItem(int MalId, int WatchedEpisodes, ListStatus Status, int? Score,
-    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt);
+    DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? Notes = null);
 
 /// <summary>Parses a MyAnimeList list-export XML (Profile → Export list).</summary>
 public static class MalXmlParser
@@ -28,10 +28,19 @@ public static class MalXmlParser
                 MapStatus(node.Element("my_status")?.Value, node.Element("my_rewatching")?.Value),
                 NullIfUnrated((int?)node.Element("my_score")),
                 ParseDate(node.Element("my_start_date")?.Value),
-                ParseDate(node.Element("my_finish_date")?.Value)));
+                ParseDate(node.Element("my_finish_date")?.Value),
+                ReadNotes(node.Element("my_comments")?.Value)));
         }
 
         return items;
+    }
+
+    private static string? ReadNotes(string? notes)
+    {
+        if (string.IsNullOrWhiteSpace(notes)) return null;
+        const int limit = 2000;
+        if (notes.Length <= limit) return notes;
+        return notes[..(char.IsHighSurrogate(notes[limit - 1]) ? limit - 1 : limit)];
     }
 
     private static ListStatus MapStatus(string? status, string? rewatching) => (status, rewatching) switch

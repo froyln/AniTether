@@ -1,0 +1,12 @@
+{
+  "name": "AniTether",
+  "short_name": "AniTether",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141322",
+  "theme_color": "#312752",
+  "icons": [
+    {"src": "/app-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/app-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { browserStorage } from '../browserStorage'
+import { DirectPlayer } from './DirectPlayer'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type AnimeDetail as AnimeDetailData, type ListEntry, type Source } from '../api'
 import { lastAired } from '../airing'
@@ -9,6 +11,7 @@ import './AnimeWatch.css'
 
 // "Played long enough, mark it watched automatically" fallback for players we can't
 // read progress from directly.
+// The old fallback now prompts for confirmation. Only direct video can report playback.
 const AUTO_MARK_MS = 5 * 60 * 1000
 
 export function AnimeWatch() {
@@ -16,7 +19,9 @@ export function AnimeWatch() {
   const id = Number(anilistId)
   const episode = Number(episodeParam)
   const navigate = useNavigate()
-  const { language, audio, user, refresh } = useAuth()
+  const { language, audio: defaultAudio, user, refresh } = useAuth()
+  const audioKey = 'audio:' + user?.id + ':' + id
+  const audio = browserStorage.getItem(audioKey) ?? defaultAudio
   // ?source=<id> (from a card's or dialog's ▶ on a specific site, or Prev/Next) opens the
   // player on that site, not this page's own default. Ignored when it can't be framed.
   const [params] = useSearchParams()
@@ -26,8 +31,11 @@ export function AnimeWatch() {
   // undefined = list still loading, null = not in the list
   const [entry, setEntry] = useState<ListEntry | null | undefined>(undefined)
   const [sourceId, setSourceId] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string[]>([])
+  const [remind, setRemind] = useState(false)
   const [marked, setMarked] = useState(false)
   const [reported, setReported] = useState(false)
+  const reportRequest = useRef<symbol | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const loadEntry = () => api.getEntry(id).then(setEntry)
@@ -50,8 +58,8 @@ export function AnimeWatch() {
   }, [id])
 
   useEffect(() => {
+    setFailed([])
     setMarked(false)
-    setReported(false)
   }, [id, episode])
 
   // Computed with detail possibly still null (loading) so every hook below stays above
@@ -63,8 +71,11 @@ export function AnimeWatch() {
   // via allowPageEmbed, its own episode page frames cleanly too (that page's
   // URL is the episode template itself, so canPageEmbed uses canWatch's rule).
   const embeddable = anime ? sources.filter((s) => canFrame(s, link(s), anime.malId)) : []
-  const defaultSource = orderSources(embeddable, language, entry?.lastSourceId)[0]
-  const requested = embeddable.find((s) => s.id === (sourceId ?? params.get('source')))
+  const preference = 'source:' + user?.id + ':' + id
+  const available = orderSources(embeddable, language, browserStorage.getItem(preference) ?? entry?.lastSourceId)
+    .filter(s => !failed.includes(s.id)).sort((a,b) => Number(b.healthy) - Number(a.healthy))
+  const defaultSource = available.find(s => s.healthy && s.id === browserStorage.getItem(preference)) ?? available[0]
+  const requested = available.find((s) => s.id === (sourceId ?? params.get('source')))
   const activeSource = requested ?? defaultSource
   const frameUrl =
     activeSource && anime
@@ -75,31 +86,33 @@ export function AnimeWatch() {
           : null
       : null
 
+  const direct = !!frameUrl && /\.(mp4|webm|m4v)(?:[?#]|$)/i.test(frameUrl)
+  useEffect(() => {
+    setReported(false)
+    setRemind(false)
+    return () => { reportRequest.current = null }
+  }, [activeSource?.id, frameUrl, id, episode])
+
+  const fallback = () => {
+    if (!activeSource) return
+    const next = available.find(s => s.id !== activeSource.id)
+    setFailed(current => [...current, activeSource.id])
+    setSourceId(next?.id ?? null)
+    setError(next ? 'Source unavailable. Trying ' + next.name : 'No more sources. Select a source below to retry.')
+  }
+
   // Same rule as the anime page: nothing to play before an episode has aired anywhere.
   const airedThrough = lastAired(anime)
-  const notAired = episode > airedThrough
+  const invalidEpisode = !Number.isSafeInteger(episode) || episode < 1 || episode > Math.min(10000, anime?.episodes ?? Infinity)
+  const notAired = invalidEpisode || episode > airedThrough
 
   // Not in the list yet? Add it first, so the button always works.
   const markWatched = async () => {
-    if (marked) return
+    if (entry === undefined || marked || (entry && entry.progress >= episode)) return
     setMarked(true)
     try {
-      if (!entry) await api.addToList(id)
-      await api.updateEntry(id, { progress: Math.max(entry?.progress ?? 0, episode), ...(activeSource ? { lastSourceId: activeSource.id } : {}) })
-      await loadEntry()
-    } catch {
-      setMarked(false)
-      setError('Could not update your list.')
-      loadEntry().catch(() => setError('Could not reload your list entry.'))
-    }
-  }
-
-  const autoMarkWatched = async () => {
-    if (!entry || marked) return
-    setMarked(true)
-    try {
-      await api.applyProgress(id, episode, activeSource?.id, entry.revision)
-      await loadEntry()
+      const current = entry ?? await api.addToList(id)
+      setEntry(await api.applyProgress(id, episode, activeSource?.id, current.revision))
     } catch {
       setMarked(false)
       setError('Could not update your list.')
@@ -111,19 +124,24 @@ export function AnimeWatch() {
   // stale timer can't record lastSourceId for whatever source was active when it was
   // first set rather than the current one.
   useEffect(() => {
-    if (!entry || marked || entry.progress >= episode || notAired) return
-    const timer = setTimeout(autoMarkWatched, AUTO_MARK_MS)
+    // This timer only displays a reminder.
+    if (direct || !frameUrl || !entry || marked || entry.progress >= episode || notAired) return
+    const timer = setTimeout(() => setRemind(true), AUTO_MARK_MS)
     return () => clearTimeout(timer)
-  }, [entry, marked, notAired, episode, activeSource?.id])
+  }, [entry, marked, notAired, episode, activeSource?.id, direct, frameUrl])
 
   // The automatic health checks can't see a dead player (they only read status and
   // headers), so this is how a user tells the admins that one is broken.
   const reportBroken = async () => {
     if (!activeSource || !frameUrl || reported) return
+    const request = Symbol()
+    reportRequest.current = request
     setReported(true)
     try {
       await api.reportBroken(activeSource.id, { anilistId: id, episode, url: frameUrl })
+      if (reportRequest.current === request && available.length > 1) fallback()
     } catch {
+      if (reportRequest.current !== request) return
       setReported(false)
       setError('Could not send that report.')
     }
@@ -136,6 +154,7 @@ export function AnimeWatch() {
     setError(null)
     try {
       await api.updatePreferences(user, { preferredAudio: value })
+      browserStorage.setItem(audioKey, value)
       await refresh()
     } catch {
       setError('Could not save audio preference.')
@@ -143,6 +162,8 @@ export function AnimeWatch() {
   }
 
   if (!detail || !anime) return <p className="muted">{error ?? 'Loading…'}</p>
+
+  if (invalidEpisode) return <p role="alert">Invalid episode. <Link to={`/anime/${id}`}>Choose an episode</Link></p>
 
   const title = anime.titleEnglish ?? anime.titleRomaji
   const totalEpisodes = anime.episodes ?? Infinity
@@ -178,7 +199,8 @@ export function AnimeWatch() {
 
       {!notAired && activeSource && frameUrl && (
         <div className="watch-player card">
-          <iframe
+          {direct ? <DirectPlayer key={id + ":" + episode + ":" + frameUrl} source={activeSource.id} anime={id} episode={episode} url={frameUrl}
+            onWatched={() => { if (entry) void markWatched() }} onFailure={fallback} /> : <iframe onError={fallback}
             key={`${activeSource.id}-${episode}-${audio}`}
             src={frameUrl}
             className="watch-iframe"
@@ -186,10 +208,11 @@ export function AnimeWatch() {
             referrerPolicy="no-referrer"
             sandbox={activeSource.sandboxed ? 'allow-scripts allow-same-origin allow-forms' : undefined}
             title={`${title} episode ${episode} on ${activeSource.name}`}
-          />
+          />}
         </div>
       )}
 
+      {remind && !direct && !marked && <p role="status">Finished this episode? Mark it watched below.</p>}
       <div className="watch-controls">
         <div className="watch-controls-group">
           <span className="stepper">
@@ -233,7 +256,7 @@ export function AnimeWatch() {
         </div>
       </div>
 
-      {embeddable.length > 1 &&
+      {(embeddable.length > 1 || failed.length > 0) &&
         groupByLanguage(embeddable, language).map(({ language: lang, items }, i) => (
           <details key={lang} className="source-language-group" open={i === 0}>
             <summary>{i === 0 ? 'Source' : `${LANGUAGE_LABELS[lang] ?? lang} sites (${items.length})`}</summary>
@@ -243,7 +266,13 @@ export function AnimeWatch() {
                   key={source.id}
                   type="button"
                   className={source.id === activeSource?.id ? 'primary' : ''}
-                  onClick={() => setSourceId(source.id)}
+                  onClick={() => {
+                    setFailed([])
+                    setReported(false)
+                    setError(null)
+                    browserStorage.setItem(preference, source.id)
+                    setSourceId(source.id)
+                  }}
                 >
                   {source.name}
                 </button>

@@ -41,7 +41,7 @@ public record AniListListEntry(
 /// Upgrade path if that changes: wrap SendAsync with a PartitionedRateLimiter
 /// (System.Threading.RateLimiting, already ships with ASP.NET Core).
 /// </summary>
-public class AniListClient(HttpClient http, IMemoryCache cache)
+public partial class AniListClient(HttpClient http, IMemoryCache cache)
 {
     private const string Endpoint = "https://graphql.anilist.co";
 

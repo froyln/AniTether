@@ -95,7 +95,7 @@ public static class ImportEndpoints
                     continue;
                 }
 
-                items.Add(new ImportItem(media, malItem.Status, malItem.WatchedEpisodes, malItem.Score, malItem.StartedAt, malItem.FinishedAt));
+                items.Add(new ImportItem(media, malItem.Status, malItem.WatchedEpisodes, malItem.Score, malItem.StartedAt, malItem.FinishedAt, malItem.Notes));
             }
 
             var userId = users.GetUserId(principal)!;

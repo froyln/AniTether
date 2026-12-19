@@ -29,6 +29,12 @@ Status, episode progress, and score at a glance:
 - Track status, episode progress, score, and notes for each anime.
 - Browse and search the AniList catalog by genre, year, season, format, and airing status.
 - Import a list from AniList or a MyAnimeList XML export.
+- Discover anime from your ratings, browse sequels and follow a seven-day release calendar.
+- Review recent progress and export JSON, CSV or MAL XML.
+- Sync individual titles with AniList or MyAnimeList using a provider access token.
+- Resume direct video locally and invite signed-in viewers to follow playback.
+- Install the web app or enable TV mode for directional navigation.
+- See the [user guide](docs/user-guide.md#discovery-and-activity) for feature limits and setup.
 - Add admin-managed source templates and save per-anime links.
 - Share an opt-in, read-only profile by link; accounts are invite-only.
 - Choose from three themes, each with dark, light, or system color mode.
