@@ -142,8 +142,9 @@ see related seasons, movies and other anime, with sequels first.
 
 Expand **History and exports** for recent progress increases, including imports. The
 view uses up to 1,000 recent list changes retained for 90 days and shows up to 50
-increases. Episode totals reflect current list progress. JSON and CSV include private
-notes. MAL XML skips titles without a MAL ID.
+increases. Episode totals reflect current list progress. All three exports include private
+notes. MAL XML skips titles without a MAL ID. Importing MAL comments fills empty
+notes on accepted entries, keeping up to the 2,000-character limit.
 
 ## Video and private rooms
 
