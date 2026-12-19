@@ -102,25 +102,11 @@ export function AnimeWatch() {
 
   // Not in the list yet? Add it first, so the button always works.
   const markWatched = async () => {
-    if (marked) return
+    if (entry === undefined || marked || (entry && entry.progress >= episode)) return
     setMarked(true)
     try {
-      if (!entry) await api.addToList(id)
-      await api.updateEntry(id, { progress: Math.max(entry?.progress ?? 0, episode), ...(activeSource ? { lastSourceId: activeSource.id } : {}) })
-      await loadEntry()
-    } catch {
-      setMarked(false)
-      setError('Could not update your list.')
-      loadEntry().catch(() => setError('Could not reload your list entry.'))
-    }
-  }
-
-  const autoMarkWatched = async () => {
-    if (!entry || marked || entry.progress >= episode) return
-    setMarked(true)
-    try {
-      await api.applyProgress(id, episode, activeSource?.id, entry.revision)
-      await loadEntry()
+      const current = entry ?? await api.addToList(id)
+      setEntry(await api.applyProgress(id, episode, activeSource?.id, current.revision))
     } catch {
       setMarked(false)
       setError('Could not update your list.')
@@ -203,7 +189,7 @@ export function AnimeWatch() {
       {!notAired && activeSource && frameUrl && (
         <div className="watch-player card">
           {direct ? <DirectPlayer key={id + ":" + episode + ":" + frameUrl} source={activeSource.id} anime={id} episode={episode} url={frameUrl}
-            onWatched={autoMarkWatched} onFailure={fallback} /> : <iframe onError={fallback}
+            onWatched={() => { if (entry) void markWatched() }} onFailure={fallback} /> : <iframe onError={fallback}
             key={`${activeSource.id}-${episode}-${audio}`}
             src={frameUrl}
             className="watch-iframe"

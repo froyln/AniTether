@@ -86,3 +86,19 @@ test('direct video resumes, creates a source-specific invite and requires playba
   await expect.poll(() => progress.length).toBe(1)
   expect(JSON.parse(progress[0]).episode).toBe(2)
 })
+
+test('mark watched uses the server progress guard when a second device is ahead', async ({ page }) => {
+  const writes: string[] = []
+  await page.route('**/api/list/1', route => {
+    if (route.request().method() === 'PATCH') writes.push('overwrite')
+    return route.fulfill({ json: { ...show, revision: '42' } })
+  })
+  await page.route('**/api/list/1/apply-progress', route => {
+    const body = route.request().postDataJSON()
+    writes.push(body.episode + ':' + body.observedRevision)
+    return route.fulfill({ json: { ...show, progress: 6, revision: '43' } })
+  })
+  await page.goto('/anime/1/watch/2?source=1')
+  await page.getByRole('button', { name: '✓ Mark as watched' }).click()
+  await expect.poll(() => writes).toEqual(['2:42'])
+})
